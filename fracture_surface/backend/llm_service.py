@@ -146,43 +146,31 @@ CAUSE_CANDIDATES = {
 # 보고서용 상수
 # =========================================================
 
-MATERIAL_TRAITS = {
-    "steel": "강도와 인성의 균형이 좋지만 탄소량과 열처리에 따라 연성-취성 천이 온도가 나타날 수 있고, 반복 하중에서는 피로 한도가 존재하는 재료입니다.",
-    "stainless_steel": "오스테나이트계는 인성이 높고 저온에서도 연성을 유지하지만 염화물 환경에서 응력부식균열에 민감할 수 있으며, 마르텐사이트계는 경도가 높은 대신 상대적으로 취성이 큽니다.",
-    "aluminum": "가볍고 연성이 좋지만 뚜렷한 피로 한도가 없어 반복 하중에서 장기적으로 피로 균열이 발생할 수 있습니다.",
-    "titanium": "비강도가 높지만 노치(응력 집중부)에 민감하고 수소를 흡수하면 취화될 수 있습니다.",
-    "cast_iron": "내부 흑연 조직 때문에 인성이 낮고 인장에 약해 취성 파괴가 일어나기 쉬운 재료입니다.",
-    "copper": "연성과 전도성이 높아 연성 파괴 경향이 크며, 조건에 따라 수소 취화가 문제될 수 있습니다.",
-    "magnesium": "상온 성형성이 낮고 노치에 민감하며 부식과 피로에 상대적으로 취약한 편입니다.",
-    "nickel_alloy": "고온 강도와 내식성이 우수하지만 고온 환경에서는 입계 석출물, 크리프와 관련된 입계 손상이 문제될 수 있습니다.",
-    "tool_steel": "경도와 내마모성이 높은 대신 인성이 낮아 충격이나 응력 집중에 취성 파괴가 일어나기 쉽습니다.",
-    "hea": "FeMnNiCrCo(Cantor) 같은 단상 FCC 고엔트로피 합금은 저온에서도 연성과 인성을 유지하는 편이지만, 수소 충전 시 쌍정·입계를 따라 균열이 생기는 수소 취화가 보고됩니다.",
-}
-
+# 기본 확인 사항. cards 는 각 항목의 근거 지식 카드 ID (화면에 '근거'로 표시된다).
 NEXT_STEPS = {
     "취성 파괴": [
-        {"title": "사용 온도와 충격 이력 확인", "detail": "파손 당시의 온도, 충격이나 급격한 하중 여부를 확인하세요. 저온이나 충격 조건은 취성 파괴의 주요 요인입니다."},
-        {"title": "균열 시작점 추적", "detail": "파단면의 방사형(헤링본) 무늬를 따라 균열 시작점을 찾고, 시작점 주변에 노치, 용접부, 가공 흔적이 있는지 확인하세요."},
-        {"title": "충격 시험", "detail": "샤르피 충격 시험으로 인성과 연성-취성 천이 온도를 확인하면 재료 자체의 취약 여부를 판단할 수 있습니다."},
-        {"title": "미세조직 및 경도 확인", "detail": "단면 연마 후 조직 관찰과 경도 측정으로 열처리 상태, 개재물, 조직 불균일 여부를 확인하세요."},
+        {"title": "사용 온도와 충격 이력 확인", "detail": "파손 당시의 온도, 충격이나 급격한 하중 여부를 확인하세요. 체심입방(BCC) 금속은 온도가 낮아지거나 변형 속도가 높아지면 벽개로 바뀌는 경우가 많습니다.", "cards": ["CLV-008", "CLV-010"]},
+        {"title": "균열 시작점 추적", "detail": "강줄기 무늬가 합쳐지는 방향과 깃털 무늬의 꼭짓점을 따라 균열 시작점을 찾고, 시작점 주변에 응력 집중부, 용접부, 표면경화층이 있는지 확인하세요.", "cards": ["CLV-002", "CLV-004", "DMG-003"]},
+        {"title": "충격 시험", "detail": "샤르피 충격 시험으로 연성-취성 천이 온도를 확인하면 재료 자체의 취약 여부를 판단하는 데 도움이 됩니다.", "cards": ["CLV-010"]},
+        {"title": "미세조직 확인", "detail": "단면 조직 관찰로 결정립 크기와 조직 상태를 확인하세요. 결정립 크기는 인성과 벽개 강도에 영향을 줍니다.", "cards": ["CLV-013"]},
     ],
     "연성 파괴": [
-        {"title": "하중 이력 확인", "detail": "설계 하중을 초과한 과부하나 사고 기록이 있었는지 확인하세요."},
-        {"title": "파단부 거시 관찰", "detail": "네킹(단면 수축), 컵-콘 형상, 전단립 방향을 확인하면 하중 방향과 변형 정도를 추정할 수 있습니다."},
-        {"title": "SEM 딤플 관찰", "detail": "딤플의 크기와 형태(등축, 전단, 인장)를 관찰하면 하중 형태를 구분하는 데 도움이 됩니다."},
-        {"title": "인장 시험과 단면 확인", "detail": "해당 재료의 강도와 연신율이 규격에 부합하는지, 실제 단면이 설계보다 줄어 있지 않은지 확인하세요."},
+        {"title": "하중 이력 확인", "detail": "운전 하중이 부품의 하중 지지 능력을 넘어선 과부하나 사고 기록이 있었는지 확인하세요.", "cards": ["DUC-013"]},
+        {"title": "파단부 거시 관찰", "detail": "넥킹(단면 수축), 전단 립, 섬유질 질감 같은 연성 파괴의 거시 특징이 있는지 확인하세요.", "cards": ["DUC-009"]},
+        {"title": "SEM 딤플 관찰", "detail": "딤플의 형태(등축, 전단, 찢김)와 방향을 관찰하면 하중 형태와 국부 균열 진행 방향을 추정하는 데 도움이 됩니다.", "cards": ["DUC-005", "DUC-014"]},
+        {"title": "선행 균열 확인", "detail": "딤플은 크리프, 피로 최종 파단부, 응력부식 후 최종 파단부에서도 나타납니다. 파면 전체에서 다른 파괴 모드의 영역이 있는지 확인하세요.", "cards": ["DIF-005", "LOC-003"]},
     ],
     "피로 파괴": [
-        {"title": "균열 기점과 비치 마크 확인", "detail": "비치 마크가 시작되는 기점을 찾고, 기점이 표면인지 내부인지, 주변에 노치나 결함이 있는지 확인하세요."},
-        {"title": "하중 이력 조사", "detail": "반복 횟수, 진동, 응력 진폭 등 운전 조건을 확인하세요. 최종 파단 영역의 비율로 하중 수준을 가늠할 수 있습니다."},
-        {"title": "표면 상태 점검", "detail": "가공 흔적, 부식 피트, 용접부, 잔류 응력 등 기점 후보가 될 수 있는 표면 조건을 확인하세요."},
-        {"title": "SEM 스트리에이션 관찰", "detail": "미세 줄무늬(스트리에이션)를 관찰하면 피로 파괴 여부를 더 확실하게 검증할 수 있습니다."},
+        {"title": "균열 기점과 비치 마크 확인", "detail": "비치 마크가 수렴하는 기점을 찾고, 기점이 하나인지 여러 개인지, 주변에 노치나 결함이 있는지 확인하세요.", "cards": ["FAT-009", "LOC-001", "LOC-005"]},
+        {"title": "하중 이력 조사", "detail": "반복 횟수, 진동, 응력 진폭 등 운전 조건을 확인하세요. 최종 파단 영역의 비율로 마지막 하중 수준을 가늠할 수 있습니다.", "cards": ["FAT-011", "FAT-005"]},
+        {"title": "표면 상태 점검", "detail": "가공 흔적, 부식 피트, 용접 결함, 개재물 등 기점 후보가 될 수 있는 응력 집중부를 확인하세요.", "cards": ["FAT-012"]},
+        {"title": "SEM 스트리에이션 관찰", "detail": "피로 줄무늬(스트리에이션)가 보이면 피로 판단의 근거가 됩니다. 다만 줄무늬가 보이지 않는다고 피로를 배제할 수는 없습니다.", "cards": ["FAT-003", "IMG-002"]},
     ],
     "입계 파괴": [
-        {"title": "사용 환경 확인", "detail": "수소, 염화물이나 황화물 같은 부식 매질, 고온 노출 이력이 있었는지 확인하세요."},
-        {"title": "SEM-EDS 성분 분석", "detail": "입계면에서 석출물이나 편석 원소(예: S, P 등)가 검출되는지 확인하세요."},
-        {"title": "금속 조직 관찰", "detail": "단면을 연마하고 에칭해 결정립 크기, 입계 석출물, 조직 이상을 확인하세요."},
-        {"title": "열처리·용접 이력 확인", "detail": "예민화, 템퍼 취화 등 입계를 약화시킬 수 있는 열처리나 용접 이력을 확인하세요."},
+        {"title": "사용 환경 확인", "detail": "수소, 염화물 같은 부식 매질, 고온 장시간 응력 노출 이력이 있었는지 확인하세요.", "cards": ["IGF-003", "IGF-011"]},
+        {"title": "SEM-EDS 성분 분석", "detail": "입계면에서 편석 원소(예: S, P)나 저융점 금속이 검출되는지 확인하세요.", "cards": ["IGF-002", "IGF-005"]},
+        {"title": "입계 2상·석출물 확인", "detail": "입계 파괴는 입계 2상 피막, 불순물 편석, 특정 환경으로 나뉩니다. 단면 조직에서 입계 석출물이나 피막이 있는지 확인하세요.", "cards": ["IGF-015"]},
+        {"title": "열처리·용접 이력 확인", "detail": "템퍼 취화, 예민화, 용접 고온 균열처럼 입계를 약화시킬 수 있는 열처리나 용접 이력을 확인하세요.", "cards": ["IGF-005", "IGF-006", "IGF-012"]},
     ],
 }
 
@@ -1191,6 +1179,7 @@ def build_next_steps(prediction, prediction_en, confidence_percent, material, gr
         steps.append({
             "title": "함께 주목된 영역 확인",
             "detail": f"Grad-CAM++에서 {', '.join(others)} 관련 영역도 함께 주목되었습니다. 해당 부위를 확대 촬영해 별도로 관찰하세요.",
+            "cards": ["XAI-005"],
         })
 
     level = get_confidence_level(confidence_percent)
@@ -1275,8 +1264,8 @@ def build_report_prompt(prediction, confidence_percent, material,
         material_ko = MATERIAL_LABELS.get(material, material)
         material_block = (
             f"사용자가 입력한 재질: {material_ko}\n"
-            f"재질의 일반적 성질(참고): {MATERIAL_TRAITS.get(material, '')}\n"
-            "cause 에서 이 성질을 이미지 관찰과 연결해 쓰되, 재질 성질만으로 원인을 단정하지 않는다."
+            "재질의 성질은 [참고 지식 카드]의 [재질] 카드에 적힌 내용만 쓴다. 카드에 없는 재질 성질은 지어내지 않는다.\n"
+            "cause 에서 재질 카드 내용을 이미지 관찰과 연결해 쓰되, 재질 성질만으로 원인을 단정하지 않는다."
         )
 
     imaging_text = imaging_info.prompt_text(imaging) or "- 입력 없음"
@@ -1316,6 +1305,7 @@ def build_report_prompt(prediction, confidence_percent, material,
 {background_text}
 
 [필수 반영 사항] 아래 각 항목의 의미가 괄호 안 필드에 반드시 드러나게 쓴다.
+'(근거 카드: …)'가 붙은 항목은 그 카드 내용의 범위 안에서 쓰고, 그 카드 ID를 used_cards 에 넣는다.
 {must_block}
 {knowledge_block}
 [필드]
@@ -1393,6 +1383,7 @@ def get_analysis_knowledge_refs(
         ),
         imaging=imaging,
         background_cards=context["background_cards"],
+        rule_cards=context["rule_cards"],
     )
 
     return public_cards(cards, [])
@@ -1428,9 +1419,13 @@ def generate_report(prediction, prediction_en, confidence_percent,
         banned_words=MATERIAL_WORDS if no_material else (),
         imaging=imaging,
         background_cards=context["background_cards"],
+        rule_cards=context["rule_cards"],
     )
 
     print("[지식 카드] 선택:", ", ".join(c["id"] for c in cards) or "없음")
+
+    # 필수 반영 문장에는 실제로 프롬프트에 들어간 근거 카드만 붙인다.
+    must_text = report_rules.format_must_lines(context["must_lines"], [c["id"] for c in cards])
 
     prompt = build_report_prompt(
         prediction, confidence_percent, material,
@@ -1520,4 +1515,4 @@ def generate_report(prediction, prediction_en, confidence_percent,
         "knowledge_refs": public_cards(cards, used_cards),
         "llm_error": llm_error,
         "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-    }
+    }

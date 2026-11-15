@@ -69,8 +69,24 @@ SLOTS = (
     ("caution", ("caution",), 1, "obs"),
 )
 
-# 재질을 입력했을 때 재질 전용 카드를 추가로 넣는 장수
-MATERIAL_SLOT_SIZE = 1
+# 재질을 입력했을 때 재질 카드를 추가로 넣는 장수
+MATERIAL_SLOT_SIZE = 2
+
+# 재질별 일반 성질 카드 (예전 llm_service.MATERIAL_TRAITS 의 출처 없는 문장을 대신한다).
+# 예측 유형에 맞는 재질 전용 카드 1장을 먼저 넣고, 남은 자리를 이 목록의 앞 카드부터 채운다.
+# 재질 성질로 넣는 카드이므로 유형 필터는 건너뛴다.
+MATERIAL_CARDS = {
+    "steel": ("CLV-010", "CLV-008", "ST-001"),          # 연성-취성 천이, bcc 저온 벽개, 줄무늬가 흐릿함
+    "stainless_steel": ("CLV-009", "IGF-006"),          # fcc 저온 거동, 예민화·응력부식
+    "aluminum": ("CLV-009", "AL-006", "IGF-010"),       # fcc 저온 거동, 줄무늬, 수소 취화 조건
+    "titanium": ("TI-005", "CLV-014"),                  # 수소 취화·수소화물, 플루트 무늬
+    "cast_iron": ("CI-001", "CI-002"),                  # 흑연-기지 계면 파괴
+    "copper": ("CLV-009", "CU-003"),                    # fcc 저온 거동, 산소 함유 구리 수소병
+    "magnesium": ("MG-005", "MG-001"),                  # 응력부식·부식 피로 취약, hcp 슬립
+    "nickel_alloy": ("IGF-011", "IGF-009"),             # 크리프 입계 손상, 황 편석 수소 취화
+    "tool_steel": ("TS-001", "TS-002"),                 # 열처리·용접에 따른 취성·입계 균열
+    "hea": ("HEA-001", "HEA-002"),                      # 극저온 인성, 수소 영향(보고 엇갈림)
+}
 
 # 검색 결과와 관계없이 항상 넣는 카드 (Grad-CAM++ 강조 영역 ≠ 실제 결함 위치)
 PINNED = {"model_basis": ("XAI-002",)}
@@ -101,6 +117,9 @@ IMAGING_SLOT_SIZE = 5
 # 사전 배경 정보(환경·하중·온도·처리 이력) 때문에 우선 넣는 카드 최대 장수.
 # 어떤 카드를 넣을지는 report_rules.BACKGROUND_CARDS 가 정한다.
 BACKGROUND_SLOT_SIZE = 3
+
+# 발동한 규칙(report_rules)의 근거 카드. 필수 반영 문장이 인용할 수 있도록 우선 넣는다.
+RULE_SLOT_SIZE = 3
 
 SECTION_LABELS = {
     "feature": "특징",
@@ -285,7 +304,8 @@ def _imaging_pin_groups(imaging: Optional[Dict]) -> List[tuple]:
 def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
                  cam_query: str = "", banned_words: Iterable[str] = (),
                  imaging: Optional[Dict] = None,
-                 background_cards: Optional[List[str]] = None) -> List[Dict]:
+                 background_cards: Optional[List[str]] = None,
+                 rule_cards: Optional[List[str]] = None) -> List[Dict]:
     """
     보고서 항목별로 카드를 고른다. 반환: 카드 dict 목록 (각 카드에 "slot" 추가).
     imaging: imaging_info.normalize() 결과. 입력된 촬영 정보에 맞는 카드를 먼저 넣고,
@@ -330,17 +350,34 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
     # 배경 정보 카드: 예측 유형·조건별로 report_rules 가 고른 카드. 유형·재질 필터는 건너뛰고
     # (재질 전용 카드도 '다른 재질 사례'로 쓰인다) 제외 목록·금지어·스케일 조건만 확인한다.
     id_to_any = {c["id"]: i for i, c in enumerate(store.cards)}
-    for cid in (background_cards or [])[:BACKGROUND_SLOT_SIZE]:
+
+    def usable(cid: str) -> Optional[int]:
         i = id_to_any.get(cid)
         if i is None or i in slots:
-            continue
+            return None
         card = store.cards[i]
         if (cid in EXCLUDED_FROM_REPORT or card.get("sem_observable") is False
                 or (card.get("requires_scale") and not allow_scale)
                 or any(w in card["text"] for w in banned_words)):
-            continue
-        chosen.append(i)
-        slots[i] = "background"
+            return None
+        return i
+
+    for cid in (background_cards or [])[:BACKGROUND_SLOT_SIZE]:
+        i = usable(cid)
+        if i is not None:
+            chosen.append(i)
+            slots[i] = "background"
+
+    # 규칙 근거 카드: 앞서 넣은 카드와 겹치면 건너뛰고, 쓸 수 있는 카드만 RULE_SLOT_SIZE 장까지
+    n_rule = 0
+    for cid in (rule_cards or []):
+        if n_rule >= RULE_SLOT_SIZE:
+            break
+        i = usable(cid)
+        if i is not None:
+            chosen.append(i)
+            slots[i] = "rule"
+            n_rule += 1
 
     # 촬영 정보 카드: 입력 항목마다 IMAGING_KEY_LIMITS 장까지, 전체 IMAGING_SLOT_SIZE 장까지
     id_to_idx = {store.cards[i]["id"]: i for i in eligible}
@@ -360,9 +397,22 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
         take(slot, [i for i in eligible if store.cards[i]["section"] in sections], k, query_kind)
 
     if material:
+        # 1) 예전과 같이 예측 유형에 맞는 그 재질 전용 카드 1장 (예: 강 + 피로 → ST-001)
         take("material",
              [i for i in eligible if store.cards[i].get("material") == material],
-             MATERIAL_SLOT_SIZE, "obs")
+             1, "obs")
+        n_material = sum(1 for v in slots.values() if v == "material")
+
+        # 2) 나머지는 재질 성질 카드로 채운다. 유형 필터는 건너뛰고 제외 목록·금지어·스케일 조건만 확인한다.
+        for cid in MATERIAL_CARDS.get(material, ()):
+            if n_material >= MATERIAL_SLOT_SIZE:
+                break
+            i = usable(cid)
+            if i is None:
+                continue
+            chosen.append(i)
+            slots[i] = "material"
+            n_material += 1
 
     return [dict(store.cards[i], slot=slots[i]) for i in chosen]
 
@@ -372,11 +422,11 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
 # =========================================================
 
 def format_cards_for_prompt(cards: List[Dict]) -> str:
-    """배경·촬영 정보 때문에 들어간 카드는 [우선] 으로 표시해 LLM 이 먼저 반영하게 한다."""
+    """배경·촬영 정보·규칙 근거 때문에 들어간 카드는 [우선], 재질 성질 카드는 [재질] 로 표시한다."""
     lines = []
-    priority = ("background", "imaging")
+    priority = ("background", "rule", "imaging")
     for c in sorted(cards, key=lambda c: c.get("slot") not in priority):
-        tag = " [우선]" if c.get("slot") in priority else ""
+        tag = " [우선]" if c.get("slot") in priority else (" [재질]" if c.get("slot") == "material" else "")
         lines.append(f"[{c['id']}]{tag} ({SECTION_LABELS.get(c['section'], c['section'])}) {c['text']}")
     return "\n".join(lines)
 
@@ -482,4 +532,4 @@ if __name__ == "__main__":
 
     if store is not None:
         store._ensure_embeddings()
-        print("임베딩:", "준비 완료" if store.embeddings is not None else "사용 불가 (카드 순서대로 선택)")
+        print("임베딩:", "준비 완료" if store.embeddings is not None else "사용 불가 (카드 순서대로 선택)")

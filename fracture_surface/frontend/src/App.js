@@ -1675,6 +1675,12 @@ function ReportModal({ result, previewUrl, report, loading, error, onClose, save
                       <p className="mt-2 text-xs text-slate-600 leading-5">
                         {step.detail}
                       </p>
+
+                      {Array.isArray(step.cards) && step.cards.length > 0 && (
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          근거: {step.cards.join(", ")}
+                        </p>
+                      )}
                     </div>
                   ))}
               </div>

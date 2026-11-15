@@ -1,0 +1,723 @@
+From 042ae015a32efc52a053f465b828909e6eb46048 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 15 Nov 2026 16:36:05 +0900
+Subject: [PATCH] =?UTF-8?q?llm=EC=88=98=EC=A0=95:=20=EC=A7=80=EC=8B=9D?=
+ =?UTF-8?q?=EC=B9=B4=EB=93=9C=EB=A5=BC=20=ED=86=B5=ED=95=9C=20=EA=B7=BC?=
+ =?UTF-8?q?=EA=B1=B0=EC=97=86=EB=8A=94=20=EB=AC=B8=EC=9E=A5=20=EC=A0=9C?=
+ =?UTF-8?q?=EA=B1=B0?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01HCsrKUkxPpqrYac3boky6w
+---
+ .../knowledge/fractography_cards.jsonl        |   6 +-
+ fracture_surface/backend/knowledge_cards.py   |  74 +++++-
+ fracture_surface/backend/llm_service.py       |  57 ++---
+ fracture_surface/backend/report_rules.py      | 223 +++++++++++++-----
+ fracture_surface/frontend/src/App.js          |   6 +
+ 5 files changed, 257 insertions(+), 109 deletions(-)
+
+diff --git a/fracture_surface/backend/knowledge/fractography_cards.jsonl b/fracture_surface/backend/knowledge/fractography_cards.jsonl
+index 329c417..d4163cd 100644
+--- a/fracture_surface/backend/knowledge/fractography_cards.jsonl
++++ b/fracture_surface/backend/knowledge/fractography_cards.jsonl
+@@ -159,4 +159,8 @@
+ {"id": "LOC-012", "type": "Fatigue", "section": "feature", "scale": "any", "material": "any", "text": "크레인 볼트 피로 파손 사례에서 시작부(나사 골)는 결함이 없는 입내 파면(100배)이었고, 전파 영역 전체에서 2단계 줄무늬가 관찰되었으며(1500~3300배), 최종 과부하 영역은 파단면의 1%에 훨씬 못 미치는 작은 영역으로 등축 딤플(1000배)을 보였다. 줄무늬 방향으로 균열 진행 방향을 판정했다.", "keywords": ["case study", "thread root initiation", "striations 1500-3300x", "small final overload zone", "equiaxed dimples"], "sem_observable": null, "requires_scale": false, "sources": [{"title": "Fractographic Analysis of a Failed Crane Bolt", "authors": "A.A. Kapusta (U.S. Army ARDEC, Benet Laboratories)", "journal": "Technical Report ARCCB-TR-88041 (DTIC ADA202703)", "year": 1988, "url": "https://apps.dtic.mil/sti/pdfs/ADA202703.pdf", "evidence": "report", "locator": "pp.1-3, Figures 3-8"}]}
+ {"id": "SCL-001", "type": "Ductile", "section": "feature", "scale": "micro", "material": "any", "text": "같은 재료에서도 충격 하중 파면의 딤플은 정적 인장 파면보다 작고 배열이 불규칙했으며 전단의 영향이 컸다. 딤플 크기 비교는 같은 스케일 기준에서만 의미가 있고, 하중 속도에 따라 달라질 수 있다.", "keywords": ["impact vs static dimples", "smaller dimples", "disorder", "loading rate"], "sem_observable": true, "requires_scale": true, "sources": [{"title": "Automated Method for Fractographic Analysis of Shape and Size of Dimples on Fracture Surface of High-Strength Titanium Alloys", "authors": "I. Konovalenko, P. Maruschak, O. Prentkovskis", "journal": "Metals 8(3), 161", "year": 2018, "doi": "10.3390/met8030161", "evidence": "paper", "locator": "Section 3.2.2"}]}
+ {"id": "SCL-002", "type": "Ductile", "section": "material", "scale": "micro", "material": "titanium", "text": "고강도 티타늄 합금 VT23의 정적 인장 파면에서 자동 측정한 딤플 크기는 약 0.6~18.7 µm 범위였다. 매우 소성이 큰 재료일수록 깊은 원뿔형 딤플이 나타나고, 균열 저항이 클수록 딤플의 상대 깊이가 커지는 경향이 있었다.", "keywords": ["titanium VT23", "dimple size range", "0.6-18.7 um", "deep conical dimples"], "sem_observable": true, "requires_scale": true, "sources": [{"title": "Automated Method for Fractographic Analysis of Shape and Size of Dimples on Fracture Surface of High-Strength Titanium Alloys", "authors": "I. Konovalenko, P. Maruschak, O. Prentkovskis", "journal": "Metals 8(3), 161", "year": 2018, "doi": "10.3390/met8030161", "evidence": "paper", "locator": "Sections 3.2.1, 4.1"}]}
+-{"id": "SCL-003", "type": "General", "section": "caution", "scale": "micro", "material": "any", "text": "SEM 이미지에서 말하는 딤플의 '시각적 깊이'는 딤플 가장자리와 중심의 밝기 차이로 계산한 간접 지표이지 실제 깊이가 아니다. 한 장의 2차원 SEM 이미지로는 딤플의 실제 깊이를 측정할 수 없다.", "keywords": ["visual depth", "brightness difference", "2D SEM limitation", "dimple depth"], "sem_observable": true, "requires_scale": false, "sources": [{"title": "Automated Method for Fractographic Analysis of Shape and Size of Dimples on Fracture Surface of High-Strength Titanium Alloys", "authors": "I. Konovalenko, P. Maruschak, O. Prentkovskis", "journal": "Metals 8(3), 161", "year": 2018, "doi": "10.3390/met8030161", "evidence": "paper", "locator": "Section 3.1, Eq. (11)"}, {"title": "Methods for evaluating fracture patterns of polycrystalline materials based on the parameter analysis of ductile separation dimples: A review", "authors": "P. Maruschak, I. Konovalenko, A. Sorochak", "journal": "Engineering Failure Analysis 153, 107587", "year": 2023, "doi": "10.1016/j.engfailanal.2023.107587", "evidence": "review", "locator": "Section 3.1"}]}
+\ No newline at end of file
++{"id": "SCL-003", "type": "General", "section": "caution", "scale": "micro", "material": "any", "text": "SEM 이미지에서 말하는 딤플의 '시각적 깊이'는 딤플 가장자리와 중심의 밝기 차이로 계산한 간접 지표이지 실제 깊이가 아니다. 한 장의 2차원 SEM 이미지로는 딤플의 실제 깊이를 측정할 수 없다.", "keywords": ["visual depth", "brightness difference", "2D SEM limitation", "dimple depth"], "sem_observable": true, "requires_scale": false, "sources": [{"title": "Automated Method for Fractographic Analysis of Shape and Size of Dimples on Fracture Surface of High-Strength Titanium Alloys", "authors": "I. Konovalenko, P. Maruschak, O. Prentkovskis", "journal": "Metals 8(3), 161", "year": 2018, "doi": "10.3390/met8030161", "evidence": "paper", "locator": "Section 3.1, Eq. (11)"}, {"title": "Methods for evaluating fracture patterns of polycrystalline materials based on the parameter analysis of ductile separation dimples: A review", "authors": "P. Maruschak, I. Konovalenko, A. Sorochak", "journal": "Engineering Failure Analysis 153, 107587", "year": 2023, "doi": "10.1016/j.engfailanal.2023.107587", "evidence": "review", "locator": "Section 3.1"}]}
++{"id": "HEA-001", "type": "General", "section": "material", "scale": "any", "material": "hea", "text": "CrMnFeCoNi(칸토어) 고엔트로피 합금은 293 K에서 77 K로 온도를 낮추자 인장 연성이 약 25% 늘어 파단 변형률이 0.7을 넘었고, 200 K와 77 K에서도 파괴 인성(KJIc)이 거의 유지되었다. 두 온도 모두 미세공극 합체에 의한 연성(딤플) 파면이었다.", "keywords": ["CrMnFeCoNi", "Cantor alloy", "cryogenic toughness", "77 K", "microvoid coalescence"], "sem_observable": null, "requires_scale": false, "sources": [{"title": "A fracture-resistant high-entropy alloy for cryogenic applications", "authors": "B. Gludovatz, A. Hohenwarter, D. Catoor, E. H. Chang, E. P. George, R. O. Ritchie", "journal": "Science 345, 1153-1157", "year": 2014, "doi": "10.1126/science.1254581", "evidence": "paper", "locator": "Abstract; Figs. 2-3"}]}
++{"id": "HEA-002", "type": "General", "section": "material", "scale": "any", "material": "hea", "text": "CoCrFeMnNi 고엔트로피 합금에 대한 수소의 영향은 연구마다 결론이 엇갈린다. 수소가 나노 쌍정을 만들어 가공경화를 높이고 강도와 연성을 오히려 높였다는 보고와, 고온 기체 수소 충전 뒤 수소 취화에 분명히 민감했다는 보고가 함께 있다.", "keywords": ["CoCrFeMnNi", "hydrogen embrittlement", "nanotwinning", "conflicting results"], "sem_observable": null, "requires_scale": false, "sources": [{"title": "Hydrogen Effects in Equiatomic CrFeNiMn Alloy Fabricated by Laser Powder Bed Fusion", "authors": "X. Yang, Y. Yagodzinskyy, Y. Ge, E. Lu, J. Lehtonen, L. Kollo, S.-P. Hannula", "journal": "Metals 11(6), 872", "year": 2021, "doi": "10.3390/met11060872", "evidence": "paper", "locator": "Introduction (Luo et al.; Nygren et al. 인용)"}]}
++{"id": "TI-005", "type": "General", "section": "material", "scale": "any", "material": "titanium", "text": "Ti6Al4V 합금은 수소가 많은 환경에서 강도와 연성이 크게 줄어든다. 고용된 수소는 입계 균열 경향을 키우고, 수소화물 상이 많아지면 균열의 시작과 전파 자리가 되어 두 층으로 된 취성 파면이 나타났다.", "keywords": ["Ti6Al4V", "hydrogen embrittlement", "hydride", "intergranular cracking"], "sem_observable": null, "requires_scale": false, "sources": [{"title": "Deciphering Hydrogen Embrittlement Mechanisms in Ti6Al4V Alloy: Role of Solute Hydrogen and Hydride Phase", "authors": "T.-D. Nguyen, C. Singh, D.-H. Lee, Y. S. Kim, T. Lee, S. Y. Lee", "journal": "Materials 17(5), 1178", "year": 2024, "doi": "10.3390/ma17051178", "evidence": "paper", "locator": "Abstract"}]}
++{"id": "CU-003", "type": "General", "section": "material", "scale": "any", "material": "copper", "text": "산소를 함유한 구리는 이른바 '수소병(hydrogen illness)'을 겪을 수 있다. 구리 내부에서 수증기가 생기면서 주로 결정립계를 따라 선형 기공이 만들어지고, 이것이 균열로 이어질 수 있는 내부 결함이 된다. 무산소 구리에서는 이 문제가 생기지 않는다.", "keywords": ["oxygen-containing copper", "hydrogen illness", "water vapor", "grain boundary porosity"], "sem_observable": null, "requires_scale": false, "sources": [{"title": "Effect of Hydrogen Charging on the Mechanical Properties of High-Strength Copper-Base Alloys, Austenitic Stainless Steel AISI 321, Inconel 625 and Ferritic Steel 1.4511", "authors": "J. Jürgensen, A. Frehn, K. Ohla, S. Stolz, M. Pohl", "journal": "Metals 14(5), 588", "year": 2024, "doi": "10.3390/met14050588", "evidence": "paper", "locator": "Introduction"}]}
+\ No newline at end of file
+diff --git a/fracture_surface/backend/knowledge_cards.py b/fracture_surface/backend/knowledge_cards.py
+index 7381885..64f8696 100644
+--- a/fracture_surface/backend/knowledge_cards.py
++++ b/fracture_surface/backend/knowledge_cards.py
+@@ -69,8 +69,24 @@ SLOTS = (
+     ("caution", ("caution",), 1, "obs"),
+ )
+ 
+-# 재질을 입력했을 때 재질 전용 카드를 추가로 넣는 장수
+-MATERIAL_SLOT_SIZE = 1
++# 재질을 입력했을 때 재질 카드를 추가로 넣는 장수
++MATERIAL_SLOT_SIZE = 2
++
++# 재질별 일반 성질 카드 (예전 llm_service.MATERIAL_TRAITS 의 출처 없는 문장을 대신한다).
++# 예측 유형에 맞는 재질 전용 카드 1장을 먼저 넣고, 남은 자리를 이 목록의 앞 카드부터 채운다.
++# 재질 성질로 넣는 카드이므로 유형 필터는 건너뛴다.
++MATERIAL_CARDS = {
++    "steel": ("CLV-010", "CLV-008", "ST-001"),          # 연성-취성 천이, bcc 저온 벽개, 줄무늬가 흐릿함
++    "stainless_steel": ("CLV-009", "IGF-006"),          # fcc 저온 거동, 예민화·응력부식
++    "aluminum": ("CLV-009", "AL-006", "IGF-010"),       # fcc 저온 거동, 줄무늬, 수소 취화 조건
++    "titanium": ("TI-005", "CLV-014"),                  # 수소 취화·수소화물, 플루트 무늬
++    "cast_iron": ("CI-001", "CI-002"),                  # 흑연-기지 계면 파괴
++    "copper": ("CLV-009", "CU-003"),                    # fcc 저온 거동, 산소 함유 구리 수소병
++    "magnesium": ("MG-005", "MG-001"),                  # 응력부식·부식 피로 취약, hcp 슬립
++    "nickel_alloy": ("IGF-011", "IGF-009"),             # 크리프 입계 손상, 황 편석 수소 취화
++    "tool_steel": ("TS-001", "TS-002"),                 # 열처리·용접에 따른 취성·입계 균열
++    "hea": ("HEA-001", "HEA-002"),                      # 극저온 인성, 수소 영향(보고 엇갈림)
++}
+ 
+ # 검색 결과와 관계없이 항상 넣는 카드 (Grad-CAM++ 강조 영역 ≠ 실제 결함 위치)
+ PINNED = {"model_basis": ("XAI-002",)}
+@@ -102,6 +118,9 @@ IMAGING_SLOT_SIZE = 5
+ # 어떤 카드를 넣을지는 report_rules.BACKGROUND_CARDS 가 정한다.
+ BACKGROUND_SLOT_SIZE = 3
+ 
++# 발동한 규칙(report_rules)의 근거 카드. 필수 반영 문장이 인용할 수 있도록 우선 넣는다.
++RULE_SLOT_SIZE = 3
++
+ SECTION_LABELS = {
+     "feature": "특징",
+     "mechanism": "메커니즘",
+@@ -285,7 +304,8 @@ def _imaging_pin_groups(imaging: Optional[Dict]) -> List[tuple]:
+ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
+                  cam_query: str = "", banned_words: Iterable[str] = (),
+                  imaging: Optional[Dict] = None,
+-                 background_cards: Optional[List[str]] = None) -> List[Dict]:
++                 background_cards: Optional[List[str]] = None,
++                 rule_cards: Optional[List[str]] = None) -> List[Dict]:
+     """
+     보고서 항목별로 카드를 고른다. 반환: 카드 dict 목록 (각 카드에 "slot" 추가).
+     imaging: imaging_info.normalize() 결과. 입력된 촬영 정보에 맞는 카드를 먼저 넣고,
+@@ -330,17 +350,34 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
+     # 배경 정보 카드: 예측 유형·조건별로 report_rules 가 고른 카드. 유형·재질 필터는 건너뛰고
+     # (재질 전용 카드도 '다른 재질 사례'로 쓰인다) 제외 목록·금지어·스케일 조건만 확인한다.
+     id_to_any = {c["id"]: i for i, c in enumerate(store.cards)}
+-    for cid in (background_cards or [])[:BACKGROUND_SLOT_SIZE]:
++
++    def usable(cid: str) -> Optional[int]:
+         i = id_to_any.get(cid)
+         if i is None or i in slots:
+-            continue
++            return None
+         card = store.cards[i]
+         if (cid in EXCLUDED_FROM_REPORT or card.get("sem_observable") is False
+                 or (card.get("requires_scale") and not allow_scale)
+                 or any(w in card["text"] for w in banned_words)):
+-            continue
+-        chosen.append(i)
+-        slots[i] = "background"
++            return None
++        return i
++
++    for cid in (background_cards or [])[:BACKGROUND_SLOT_SIZE]:
++        i = usable(cid)
++        if i is not None:
++            chosen.append(i)
++            slots[i] = "background"
++
++    # 규칙 근거 카드: 앞서 넣은 카드와 겹치면 건너뛰고, 쓸 수 있는 카드만 RULE_SLOT_SIZE 장까지
++    n_rule = 0
++    for cid in (rule_cards or []):
++        if n_rule >= RULE_SLOT_SIZE:
++            break
++        i = usable(cid)
++        if i is not None:
++            chosen.append(i)
++            slots[i] = "rule"
++            n_rule += 1
+ 
+     # 촬영 정보 카드: 입력 항목마다 IMAGING_KEY_LIMITS 장까지, 전체 IMAGING_SLOT_SIZE 장까지
+     id_to_idx = {store.cards[i]["id"]: i for i in eligible}
+@@ -360,9 +397,22 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
+         take(slot, [i for i in eligible if store.cards[i]["section"] in sections], k, query_kind)
+ 
+     if material:
++        # 1) 예전과 같이 예측 유형에 맞는 그 재질 전용 카드 1장 (예: 강 + 피로 → ST-001)
+         take("material",
+              [i for i in eligible if store.cards[i].get("material") == material],
+-             MATERIAL_SLOT_SIZE, "obs")
++             1, "obs")
++        n_material = sum(1 for v in slots.values() if v == "material")
++
++        # 2) 나머지는 재질 성질 카드로 채운다. 유형 필터는 건너뛰고 제외 목록·금지어·스케일 조건만 확인한다.
++        for cid in MATERIAL_CARDS.get(material, ()):
++            if n_material >= MATERIAL_SLOT_SIZE:
++                break
++            i = usable(cid)
++            if i is None:
++                continue
++            chosen.append(i)
++            slots[i] = "material"
++            n_material += 1
+ 
+     return [dict(store.cards[i], slot=slots[i]) for i in chosen]
+ 
+@@ -372,11 +422,11 @@ def select_cards(prediction_en: str, material: str = "", obs_query: str = "",
+ # =========================================================
+ 
+ def format_cards_for_prompt(cards: List[Dict]) -> str:
+-    """배경·촬영 정보 때문에 들어간 카드는 [우선] 으로 표시해 LLM 이 먼저 반영하게 한다."""
++    """배경·촬영 정보·규칙 근거 때문에 들어간 카드는 [우선], 재질 성질 카드는 [재질] 로 표시한다."""
+     lines = []
+-    priority = ("background", "imaging")
++    priority = ("background", "rule", "imaging")
+     for c in sorted(cards, key=lambda c: c.get("slot") not in priority):
+-        tag = " [우선]" if c.get("slot") in priority else ""
++        tag = " [우선]" if c.get("slot") in priority else (" [재질]" if c.get("slot") == "material" else "")
+         lines.append(f"[{c['id']}]{tag} ({SECTION_LABELS.get(c['section'], c['section'])}) {c['text']}")
+     return "\n".join(lines)
+ 
+diff --git a/fracture_surface/backend/llm_service.py b/fracture_surface/backend/llm_service.py
+index abfe10a..791fae3 100644
+--- a/fracture_surface/backend/llm_service.py
++++ b/fracture_surface/backend/llm_service.py
+@@ -146,43 +146,31 @@ CAUSE_CANDIDATES = {
+ # 보고서용 상수
+ # =========================================================
+ 
+-MATERIAL_TRAITS = {
+-    "steel": "강도와 인성의 균형이 좋지만 탄소량과 열처리에 따라 연성-취성 천이 온도가 나타날 수 있고, 반복 하중에서는 피로 한도가 존재하는 재료입니다.",
+-    "stainless_steel": "오스테나이트계는 인성이 높고 저온에서도 연성을 유지하지만 염화물 환경에서 응력부식균열에 민감할 수 있으며, 마르텐사이트계는 경도가 높은 대신 상대적으로 취성이 큽니다.",
+-    "aluminum": "가볍고 연성이 좋지만 뚜렷한 피로 한도가 없어 반복 하중에서 장기적으로 피로 균열이 발생할 수 있습니다.",
+-    "titanium": "비강도가 높지만 노치(응력 집중부)에 민감하고 수소를 흡수하면 취화될 수 있습니다.",
+-    "cast_iron": "내부 흑연 조직 때문에 인성이 낮고 인장에 약해 취성 파괴가 일어나기 쉬운 재료입니다.",
+-    "copper": "연성과 전도성이 높아 연성 파괴 경향이 크며, 조건에 따라 수소 취화가 문제될 수 있습니다.",
+-    "magnesium": "상온 성형성이 낮고 노치에 민감하며 부식과 피로에 상대적으로 취약한 편입니다.",
+-    "nickel_alloy": "고온 강도와 내식성이 우수하지만 고온 환경에서는 입계 석출물, 크리프와 관련된 입계 손상이 문제될 수 있습니다.",
+-    "tool_steel": "경도와 내마모성이 높은 대신 인성이 낮아 충격이나 응력 집중에 취성 파괴가 일어나기 쉽습니다.",
+-    "hea": "FeMnNiCrCo(Cantor) 같은 단상 FCC 고엔트로피 합금은 저온에서도 연성과 인성을 유지하는 편이지만, 수소 충전 시 쌍정·입계를 따라 균열이 생기는 수소 취화가 보고됩니다.",
+-}
+-
++# 기본 확인 사항. cards 는 각 항목의 근거 지식 카드 ID (화면에 '근거'로 표시된다).
+ NEXT_STEPS = {
+     "취성 파괴": [
+-        {"title": "사용 온도와 충격 이력 확인", "detail": "파손 당시의 온도, 충격이나 급격한 하중 여부를 확인하세요. 저온이나 충격 조건은 취성 파괴의 주요 요인입니다."},
+-        {"title": "균열 시작점 추적", "detail": "파단면의 방사형(헤링본) 무늬를 따라 균열 시작점을 찾고, 시작점 주변에 노치, 용접부, 가공 흔적이 있는지 확인하세요."},
+-        {"title": "충격 시험", "detail": "샤르피 충격 시험으로 인성과 연성-취성 천이 온도를 확인하면 재료 자체의 취약 여부를 판단할 수 있습니다."},
+-        {"title": "미세조직 및 경도 확인", "detail": "단면 연마 후 조직 관찰과 경도 측정으로 열처리 상태, 개재물, 조직 불균일 여부를 확인하세요."},
++        {"title": "사용 온도와 충격 이력 확인", "detail": "파손 당시의 온도, 충격이나 급격한 하중 여부를 확인하세요. 체심입방(BCC) 금속은 온도가 낮아지거나 변형 속도가 높아지면 벽개로 바뀌는 경우가 많습니다.", "cards": ["CLV-008", "CLV-010"]},
++        {"title": "균열 시작점 추적", "detail": "강줄기 무늬가 합쳐지는 방향과 깃털 무늬의 꼭짓점을 따라 균열 시작점을 찾고, 시작점 주변에 응력 집중부, 용접부, 표면경화층이 있는지 확인하세요.", "cards": ["CLV-002", "CLV-004", "DMG-003"]},
++        {"title": "충격 시험", "detail": "샤르피 충격 시험으로 연성-취성 천이 온도를 확인하면 재료 자체의 취약 여부를 판단하는 데 도움이 됩니다.", "cards": ["CLV-010"]},
++        {"title": "미세조직 확인", "detail": "단면 조직 관찰로 결정립 크기와 조직 상태를 확인하세요. 결정립 크기는 인성과 벽개 강도에 영향을 줍니다.", "cards": ["CLV-013"]},
+     ],
+     "연성 파괴": [
+-        {"title": "하중 이력 확인", "detail": "설계 하중을 초과한 과부하나 사고 기록이 있었는지 확인하세요."},
+-        {"title": "파단부 거시 관찰", "detail": "네킹(단면 수축), 컵-콘 형상, 전단립 방향을 확인하면 하중 방향과 변형 정도를 추정할 수 있습니다."},
+-        {"title": "SEM 딤플 관찰", "detail": "딤플의 크기와 형태(등축, 전단, 인장)를 관찰하면 하중 형태를 구분하는 데 도움이 됩니다."},
+-        {"title": "인장 시험과 단면 확인", "detail": "해당 재료의 강도와 연신율이 규격에 부합하는지, 실제 단면이 설계보다 줄어 있지 않은지 확인하세요."},
++        {"title": "하중 이력 확인", "detail": "운전 하중이 부품의 하중 지지 능력을 넘어선 과부하나 사고 기록이 있었는지 확인하세요.", "cards": ["DUC-013"]},
++        {"title": "파단부 거시 관찰", "detail": "넥킹(단면 수축), 전단 립, 섬유질 질감 같은 연성 파괴의 거시 특징이 있는지 확인하세요.", "cards": ["DUC-009"]},
++        {"title": "SEM 딤플 관찰", "detail": "딤플의 형태(등축, 전단, 찢김)와 방향을 관찰하면 하중 형태와 국부 균열 진행 방향을 추정하는 데 도움이 됩니다.", "cards": ["DUC-005", "DUC-014"]},
++        {"title": "선행 균열 확인", "detail": "딤플은 크리프, 피로 최종 파단부, 응력부식 후 최종 파단부에서도 나타납니다. 파면 전체에서 다른 파괴 모드의 영역이 있는지 확인하세요.", "cards": ["DIF-005", "LOC-003"]},
+     ],
+     "피로 파괴": [
+-        {"title": "균열 기점과 비치 마크 확인", "detail": "비치 마크가 시작되는 기점을 찾고, 기점이 표면인지 내부인지, 주변에 노치나 결함이 있는지 확인하세요."},
+-        {"title": "하중 이력 조사", "detail": "반복 횟수, 진동, 응력 진폭 등 운전 조건을 확인하세요. 최종 파단 영역의 비율로 하중 수준을 가늠할 수 있습니다."},
+-        {"title": "표면 상태 점검", "detail": "가공 흔적, 부식 피트, 용접부, 잔류 응력 등 기점 후보가 될 수 있는 표면 조건을 확인하세요."},
+-        {"title": "SEM 스트리에이션 관찰", "detail": "미세 줄무늬(스트리에이션)를 관찰하면 피로 파괴 여부를 더 확실하게 검증할 수 있습니다."},
++        {"title": "균열 기점과 비치 마크 확인", "detail": "비치 마크가 수렴하는 기점을 찾고, 기점이 하나인지 여러 개인지, 주변에 노치나 결함이 있는지 확인하세요.", "cards": ["FAT-009", "LOC-001", "LOC-005"]},
++        {"title": "하중 이력 조사", "detail": "반복 횟수, 진동, 응력 진폭 등 운전 조건을 확인하세요. 최종 파단 영역의 비율로 마지막 하중 수준을 가늠할 수 있습니다.", "cards": ["FAT-011", "FAT-005"]},
++        {"title": "표면 상태 점검", "detail": "가공 흔적, 부식 피트, 용접 결함, 개재물 등 기점 후보가 될 수 있는 응력 집중부를 확인하세요.", "cards": ["FAT-012"]},
++        {"title": "SEM 스트리에이션 관찰", "detail": "피로 줄무늬(스트리에이션)가 보이면 피로 판단의 근거가 됩니다. 다만 줄무늬가 보이지 않는다고 피로를 배제할 수는 없습니다.", "cards": ["FAT-003", "IMG-002"]},
+     ],
+     "입계 파괴": [
+-        {"title": "사용 환경 확인", "detail": "수소, 염화물이나 황화물 같은 부식 매질, 고온 노출 이력이 있었는지 확인하세요."},
+-        {"title": "SEM-EDS 성분 분석", "detail": "입계면에서 석출물이나 편석 원소(예: S, P 등)가 검출되는지 확인하세요."},
+-        {"title": "금속 조직 관찰", "detail": "단면을 연마하고 에칭해 결정립 크기, 입계 석출물, 조직 이상을 확인하세요."},
+-        {"title": "열처리·용접 이력 확인", "detail": "예민화, 템퍼 취화 등 입계를 약화시킬 수 있는 열처리나 용접 이력을 확인하세요."},
++        {"title": "사용 환경 확인", "detail": "수소, 염화물 같은 부식 매질, 고온 장시간 응력 노출 이력이 있었는지 확인하세요.", "cards": ["IGF-003", "IGF-011"]},
++        {"title": "SEM-EDS 성분 분석", "detail": "입계면에서 편석 원소(예: S, P)나 저융점 금속이 검출되는지 확인하세요.", "cards": ["IGF-002", "IGF-005"]},
++        {"title": "입계 2상·석출물 확인", "detail": "입계 파괴는 입계 2상 피막, 불순물 편석, 특정 환경으로 나뉩니다. 단면 조직에서 입계 석출물이나 피막이 있는지 확인하세요.", "cards": ["IGF-015"]},
++        {"title": "열처리·용접 이력 확인", "detail": "템퍼 취화, 예민화, 용접 고온 균열처럼 입계를 약화시킬 수 있는 열처리나 용접 이력을 확인하세요.", "cards": ["IGF-005", "IGF-006", "IGF-012"]},
+     ],
+ }
+ 
+@@ -1191,6 +1179,7 @@ def build_next_steps(prediction, prediction_en, confidence_percent, material, gr
+         steps.append({
+             "title": "함께 주목된 영역 확인",
+             "detail": f"Grad-CAM++에서 {', '.join(others)} 관련 영역도 함께 주목되었습니다. 해당 부위를 확대 촬영해 별도로 관찰하세요.",
++            "cards": ["XAI-005"],
+         })
+ 
+     level = get_confidence_level(confidence_percent)
+@@ -1275,8 +1264,8 @@ def build_report_prompt(prediction, confidence_percent, material,
+         material_ko = MATERIAL_LABELS.get(material, material)
+         material_block = (
+             f"사용자가 입력한 재질: {material_ko}\n"
+-            f"재질의 일반적 성질(참고): {MATERIAL_TRAITS.get(material, '')}\n"
+-            "cause 에서 이 성질을 이미지 관찰과 연결해 쓰되, 재질 성질만으로 원인을 단정하지 않는다."
++            "재질의 성질은 [참고 지식 카드]의 [재질] 카드에 적힌 내용만 쓴다. 카드에 없는 재질 성질은 지어내지 않는다.\n"
++            "cause 에서 재질 카드 내용을 이미지 관찰과 연결해 쓰되, 재질 성질만으로 원인을 단정하지 않는다."
+         )
+ 
+     imaging_text = imaging_info.prompt_text(imaging) or "- 입력 없음"
+@@ -1316,6 +1305,7 @@ def build_report_prompt(prediction, confidence_percent, material,
+ {background_text}
+ 
+ [필수 반영 사항] 아래 각 항목의 의미가 괄호 안 필드에 반드시 드러나게 쓴다.
++'(근거 카드: …)'가 붙은 항목은 그 카드 내용의 범위 안에서 쓰고, 그 카드 ID를 used_cards 에 넣는다.
+ {must_block}
+ {knowledge_block}
+ [필드]
+@@ -1393,6 +1383,7 @@ def get_analysis_knowledge_refs(
+         ),
+         imaging=imaging,
+         background_cards=context["background_cards"],
++        rule_cards=context["rule_cards"],
+     )
+ 
+     return public_cards(cards, [])
+@@ -1428,10 +1419,14 @@ def generate_report(prediction, prediction_en, confidence_percent,
+         banned_words=MATERIAL_WORDS if no_material else (),
+         imaging=imaging,
+         background_cards=context["background_cards"],
++        rule_cards=context["rule_cards"],
+     )
+ 
+     print("[지식 카드] 선택:", ", ".join(c["id"] for c in cards) or "없음")
+ 
++    # 필수 반영 문장에는 실제로 프롬프트에 들어간 근거 카드만 붙인다.
++    must_text = report_rules.format_must_lines(context["must_lines"], [c["id"] for c in cards])
++
+     prompt = build_report_prompt(
+         prediction, confidence_percent, material,
+         cam_text, feature, obs1, obs2,
+diff --git a/fracture_surface/backend/report_rules.py b/fracture_surface/backend/report_rules.py
+index 415b826..accf18e 100644
+--- a/fracture_surface/backend/report_rules.py
++++ b/fracture_surface/backend/report_rules.py
+@@ -6,16 +6,17 @@ LLM 에게 "카드를 보고 알아서 반영하라"고 맡기면 작은 모델
+ LLM 은 여기서 만든 결론 문장을 지정된 필드에 풀어 쓰기만 한다.
+ 
+ build_context() 반환값
+-- must_lines     : [(필드, 지시문)]  보고서 프롬프트의 [필수 반영 사항]
++- must_lines     : [(필드, 지시문, [근거 카드 ID])]  보고서 프롬프트의 [필수 반영 사항]
+ - obs_hints      : [지시문]          분석(관찰) 프롬프트에 넣는 관찰 지시
+ - cause_candidates: [후보]           분석 프롬프트 expected_cause 후보 (조건에 맞는 것이 맨 앞)
+ - low_mag        : bool              저배율 → 분류 신뢰도 낮음
+ - reliability_note: str             신뢰도 박스에 덧붙일 문장
+-- extra_steps    : [{title, detail}] 확인 사항에 추가할 항목
++- extra_steps    : [{title, detail, cards}] 확인 사항에 추가할 항목
+ - background_cards: [카드 ID]        배경 정보 때문에 우선 넣을 지식 카드
++- rule_cards     : [카드 ID]         발동한 규칙의 근거 카드 (우선 넣는다)
+ """
+ 
+-from typing import Dict, List, Optional, Tuple
++from typing import Dict, Iterable, List, Optional, Tuple
+ 
+ import background_info
+ import imaging_info
+@@ -168,9 +169,21 @@ def is_low_mag(imaging: Optional[Dict]) -> bool:
+     return False
+ 
+ 
++def _cards(*ids: str) -> List[str]:
++    return list(ids)
++
++
+ def build_context(prediction_en: str, material: str = "",
+                   imaging: Optional[Dict] = None, probabilities=None,
+                   background: Optional[Dict] = None) -> Dict:
++    """
++    규칙마다 근거 카드 ID를 함께 둔다.
++    - must_lines 항목: (필드, 지시문, [카드 ID])  → 프롬프트에 '(근거 카드: …)'로 붙는다.
++    - extra_steps 항목: {title, detail, cards}
++    - rule_cards: 발동한 규칙의 근거 카드(순서 유지) → select_cards 가 우선 넣는다.
++    근거 카드가 없는 규칙은 카드 내용에 맞게 고치거나 지웠다. 예외는 모델·입력 자체에 대한
++    문장(저배율 학습 데이터 차이, 2위 확률 언급 등)으로, 문헌 카드가 아니라 시스템 사실이다.
++    """
+     pred_ko = KO.get(prediction_en, prediction_en)
+     imaging = imaging_info.normalize(imaging)
+     background = background_info.normalize(background)
+@@ -178,7 +191,7 @@ def build_context(prediction_en: str, material: str = "",
+     scale = imaging.get("scale_bar_um")
+     low_mag = is_low_mag(imaging)
+ 
+-    must: List[Tuple[str, str]] = []
++    must: List[Tuple[str, str, List[str]]] = []
+     obs: List[str] = []
+     causes: List[str] = list(BASE_CAUSES.get(prediction_en, []))
+     notes: List[str] = []
+@@ -195,90 +208,111 @@ def build_context(prediction_en: str, material: str = "",
+             "저배율 이미지다. 딤플·줄무늬 같은 미세 형상을 하나하나 보았다고 쓰지 말고, "
+             "영역 단위의 거칠기·평탄도·경계·영역 간 차이만 기록한다."
+         )
++        # 모델 학습 데이터에 대한 사실이라 문헌 카드가 없다.
+         must.append(("basis",
+                      "이 이미지는 저배율이며 CNN은 고배율 SEM 이미지로 학습되었으므로 "
+-                     "분류 결과는 참고용이라는 점을 밝힌다."))
++                     "분류 결과는 참고용이라는 점을 밝힌다.", []))
+         must.append(("characteristics",
+                      "저배율이라 줄무늬·딤플 같은 미세 형상은 이 이미지로 확인할 수 없다는 점을 밝히고, "
+-                     "보이는 영역 단위 차이(거친 영역과 평탄한 영역 등)만 서술한다."))
++                     "보이는 영역 단위 차이(거친 영역과 평탄한 영역 등)만 서술한다.",
++                     _cards("IMG-001", "AL-001")))
+         notes.append("저배율 이미지는 학습 데이터(고배율 SEM)와 달라 분류 신뢰도가 낮습니다. "
+                      "같은 영역을 고배율로 촬영해 다시 분석하세요.")
+         steps.append({"title": "고배율 재촬영",
+-                      "detail": "저배율에서 영역을 나눈 뒤 각 영역을 수백~수천 배로 다시 촬영해 개별 분석하세요."})
++                      "detail": "저배율에서 영역을 나눈 뒤 각 영역을 수백~수천 배로 다시 촬영해 개별 분석하세요.",
++                      "cards": _cards("MAG-001", "IMG-001")})
+     elif scale:
+         target = SCALE_TARGET.get(prediction_en, "주요 형상")
+         obs.append(
+             f"스케일 바는 {imaging_info._fmt(scale)} µm 이다. 주요 형상의 크기를 스케일 바 길이와 비교해 "
+             "'스케일 바보다 훨씬 작다 / 비슷하다 / 크다'처럼 상대적으로 쓴다. 정확한 수치는 쓰지 않는다."
+         )
++        # 서술 형식 지시라 근거 카드가 없다.
+         must.append(("characteristics",
+                      f"스케일 바({imaging_info._fmt(scale)} µm)와 비교한 {target}의 상대 크기"
+-                     "(훨씬 작다/비슷하다/크다)를 1문장 쓴다. 정확한 수치는 쓰지 않는다."))
++                     "(훨씬 작다/비슷하다/크다)를 1문장 쓴다. 정확한 수치는 쓰지 않는다.", []))
+         if prediction_en == "Ductile":
+             must.append(("cause",
+-                         "딤플이 스케일 바에 비해 매우 작고 얕아 보이면 국부 소성 변형이 제한적이었을 가능성을, "
+-                         "크고 깊어 보이면 소성 변형이 컸을 가능성을 관찰과 연결해 쓴다."))
++                         "딤플이 크면 더 연성적인 파괴를, 얕으면 파괴 인성이 낮음을 나타내는 지표로 쓰인다는 점을 "
++                         "관찰한 딤플의 상대 크기·깊이와 연결해 쓴다.",
++                         _cards("DUC-011", "SCL-003")))
+ 
+     # ── 촬영 위치 × 예측 ────────────────────────────────
+     if location == "final":
+         if prediction_en == "Ductile":
+             must.append(("cause",
+                          "최종 파단부의 딤플은 전체 파손 메커니즘을 대표하지 않으므로 단순 과부하로 단정하지 않는다. "
+-                         "선행 균열(피로·환경 취화 등)이 진행된 뒤 남은 단면이 과부하로 끊어졌을 가능성을 함께 쓴다."))
++                         "선행 균열(피로·응력부식 등)이 진행된 뒤 남은 단면이 과부하로 끊어졌을 가능성을 함께 쓴다.",
++                         _cards("LOC-003", "DIF-005")))
+             first_cause("선행 균열이 진행된 뒤 남은 단면이 과부하로 파단되었을 가능성")
+         elif prediction_en in ("Cleavage", "Intergranular"):
+             must.append(("cause",
+-                         f"최종 파단부가 {pred_ko} 형태라는 것은 마지막 파단이 낮은 에너지로 일어났음을 뜻할 수 있다. "
+-                         "재료 인성 저하·저온·환경 취화 가능성과, 시작부는 다른 기구였을 가능성을 함께 쓴다."))
++                         f"최종 파단부의 {pred_ko} 형태는 그 자체로 전체 파손 메커니즘을 나타내지 않을 수 있다. "
++                         "마지막 파단이 저에너지로 일어났을 가능성과, 시작부는 다른 기구였을 가능성을 함께 쓴다.",
++                         _cards("LOC-003")))
+         elif prediction_en == "Fatigue":
+             must.append(("basis",
+-                         "최종 파단부에서 피로로 분류된 것은 드문 결과이므로 촬영 위치나 분류를 다시 확인할 필요가 있다고 쓴다."))
++                         "최종 파단부에는 보통 딤플·벽개 같은 정적 파괴 모드가 나타나므로, 최종 파단부에서 피로로 "
++                         "분류된 것은 촬영 위치나 분류를 다시 확인할 필요가 있다고 쓴다.",
++                         _cards("FAT-008", "LOC-003")))
+             notes.append("최종 파단부 사진이 피로로 분류되었습니다. 촬영 위치가 맞는지, 오분류인지 확인하세요.")
+         steps.append({"title": "시작점·전파 영역 확인",
+-                      "detail": "최종 파단부만으로는 전체 메커니즘을 알 수 없습니다. 저배율로 시작점과 비치 마크를 찾아 해당 영역을 따로 분석하세요."})
++                      "detail": "최종 파단부만으로는 전체 메커니즘을 알 수 없습니다. 저배율로 시작점과 비치 마크를 찾아 해당 영역을 따로 분석하세요.",
++                      "cards": _cards("LOC-002", "FAT-009")})
+ 
+     elif location == "origin":
+         if prediction_en == "Ductile":
+             must.append(("cause",
+-                         "균열 시작점 부근인데 딤플이 주로 보이면, 과부하로 시작된 파단이거나 실제 시작점이 다른 곳일 가능성이 있다고 쓴다."))
++                         "균열 시작점 부근인데 딤플이 주로 보이면, 과부하로 시작된 파단이거나 실제 시작점이 다른 곳일 가능성이 있다고 쓴다.",
++                         _cards("DUC-013", "LOC-002")))
+             steps.append({"title": "실제 시작점 재확인",
+-                          "detail": "시작점 부근에서 딤플만 보이면 촬영 위치가 시작점이 아닐 수 있습니다. 저배율로 방사형 무늬나 비치 마크의 수렴점을 다시 찾으세요."})
++                          "detail": "시작점 부근에서 딤플만 보이면 촬영 위치가 시작점이 아닐 수 있습니다. 저배율로 비치 마크나 강줄기 무늬가 가리키는 시작점을 다시 찾으세요.",
++                          "cards": _cards("LOC-002", "FAT-009", "CLV-002")})
+         elif prediction_en == "Fatigue":
+-            must.append(("cause", "시작점 부근의 결함(개재물·가공 흔적·부식 피트·노치)이 피로 균열의 시작에 관여했을 가능성을 쓴다."))
++            must.append(("cause", "시작점 부근의 응력 집중부(개재물·가공 흔적·부식 피트·노치)가 피로 균열의 시작에 관여했을 가능성을 쓴다.",
++                         _cards("FAT-012", "LOC-001")))
+             first_cause("응력 집중부(노치·결함)에서 시작된 피로 균열 가능성")
+         elif prediction_en in ("Cleavage", "Intergranular"):
+             must.append(("cause",
+-                         f"시작점이 {pred_ko} 형태이면 재료 취화나 수소·부식 같은 환경 요인이 균열 시작에 관여했을 가능성을 우선 고려한다고 쓴다."))
++                         f"시작점이 {pred_ko} 형태이면 입계 편석 같은 재료 취화나 수소·부식 같은 환경 요인이 균열 시작에 관여했을 가능성을 우선 고려한다고 쓴다.",
++                         _cards("IGF-002", "IGF-003")))
+             if prediction_en == "Intergranular":
+                 first_cause("수소 또는 부식 환경에 의한 환경 보조 입계 균열 가능성")
+         steps.append({"title": "시작점 주변 정밀 관찰",
+-                      "detail": "시작점 주변의 개재물·기공·가공 흔적·부식 생성물을 고배율과 EDS 성분 분석으로 확인하세요."})
++                      "detail": "시작점이 하나인지 여러 개인지, 주변에 개재물·기공·가공 흔적·부식 피트가 있는지 고배율로 확인하세요.",
++                      "cards": _cards("LOC-005", "LOC-002")})
+ 
+     elif location == "propagation":
+         if prediction_en == "Fatigue":
+-            must.append(("characteristics", "전파 영역에서 관찰되는 줄무늬·비치 마크 관련 형상이 있으면 그 방향과 규칙성을 쓴다."))
++            must.append(("characteristics", "전파 영역에서 관찰되는 줄무늬·비치 마크 관련 형상이 있으면 그 방향과 규칙성을 쓴다.",
++                         _cards("FAT-004", "FAT-009")))
+         else:
+             must.append(("cause",
+                          f"균열 전파 영역이 {pred_ko} 형태이면 반복 하중보다 단조 하중이나 환경 보조 균열 성장(응력부식·수소 취화) "
+-                         "가능성을 함께 고려한다고 쓴다."))
++                         "가능성을 함께 고려한다고 쓴다.",
++                         _cards("IGF-003", "CLV-011")))
+ 
+     # ── 검출기 / 세척 ───────────────────────────────────
+     if imaging.get("detector") == "BSE":
+         obs.append("후방산란전자(BSE) 영상이므로 밝기 차이를 요철이 아니라 원소(원자번호) 차이로 해석할 수 있다.")
+-        must.append(("characteristics", "BSE 영상의 밝기 차이는 표면 요철이 아니라 원소 차이일 수 있다는 점을 반영한다."))
++        must.append(("characteristics", "BSE 영상의 밝기 차이는 표면 요철이 아니라 원소 차이일 수 있다는 점을 반영한다.",
++                     _cards("SEM-001")))
+     if imaging.get("cleaned") == "no":
+         must.append(("characteristics",
+-                     "세척하지 않은 파면이므로 특징 없는 매끈한 영역은 부식 생성물·오염일 수 있으며, 이를 취성의 근거로 쓰지 않는다."))
++                     "세척하지 않은 파면이므로 특징 없는 매끈한 영역은 부식 생성물·오염일 수 있으며, 이를 취성의 근거로 쓰지 않는다.",
++                     _cards("DMG-007")))
+ 
+     # ── 재질 × 예측 ─────────────────────────────────────
+     if prediction_en == "Cleavage" and material in FCC_MATERIALS:
+         name = FCC_MATERIALS[material]
+         must.append(("basis",
+                      f"{name}은 대부분 면심입방(FCC) 구조라 일반적으로 벽개 파괴가 드물다. 준벽개·입계 파괴, "
+-                     "취성 2상 입자의 파괴, 또는 오분류일 가능성을 밝힌다."))
++                     "환경 취화, 또는 오분류일 가능성을 밝힌다.",
++                     _cards("CLV-009", "CLV-008")))
+         notes.append(f"{name}은 벽개 파괴가 드문 재질이라 분류 결과와 맞지 않을 수 있습니다.")
+         steps.append({"title": "재질-분류 불일치 확인",
+-                      "detail": "FCC 금속에서 벽개로 분류되면 준벽개, 입계 파괴, 취성 2상 입자 파괴 가능성을 함께 확인하세요."})
++                      "detail": "FCC 금속에서 벽개로 분류되면 준벽개, 입계 파괴, 환경 취화 가능성을 함께 확인하세요.",
++                      "cards": _cards("CLV-009")})
+ 
+     # ── 사전 배경 정보 × 예측 ───────────────────────────
+     bg_must, bg_causes, bg_notes, bg_steps = _background_rules(prediction_en, pred_ko, material, background)
+@@ -292,12 +326,14 @@ def build_context(prediction_en: str, material: str = "",
+     second = _second_class(prediction_en, probabilities)
+     if second and second[1] >= SECOND_CLASS_MIN:
+         must.append(("basis",
+-                     f"2위 유형인 {second[0]}({second[1]:.1f}%)의 특징이 일부 영역에 섞였을 가능성(혼합 파괴 모드)을 1문장 쓴다."))
++                     f"2위 유형인 {second[0]}({second[1]:.1f}%)의 특징이 일부 영역에 섞였을 가능성(혼합 파괴 모드)을 1문장 쓴다.",
++                     _cards("GEN-004")))
+ 
+     # ── 연성 기본 주의 ──────────────────────────────────
+     # 최종 파단부 규칙이 이미 같은 내용을 요구하는 경우만 빼고, 연성 보고서에는 항상 붙인다.
+     if prediction_en == "Ductile" and location != "final" and background.get("load") != "cyclic":
+-        must.append(("cause", "딤플만으로 상온 과부하라고 단정할 수 없다는 점(크리프·환경 취화 후 최종 파단 등)을 1문장 덧붙인다."))
++        must.append(("cause", "딤플만으로 상온 과부하라고 단정할 수 없다는 점(크리프·응력부식 후 최종 파단 등)을 1문장 덧붙인다.",
++                     _cards("DIF-005")))
+ 
+     return {
+         "must_lines": must,
+@@ -307,9 +343,24 @@ def build_context(prediction_en: str, material: str = "",
+         "reliability_note": " ".join(notes),
+         "extra_steps": steps,
+         "background_cards": _background_cards(prediction_en, background),
++        "rule_cards": _rule_cards(must, steps),
+     }
+ 
+ 
++def _rule_cards(must: List[Tuple], steps: List[Dict]) -> List[str]:
++    """발동한 규칙의 근거 카드 (필수 반영 → 확인 사항 순, 중복 제거)"""
++    out: List[str] = []
++    for item in must:
++        for cid in (item[2] if len(item) > 2 else []):
++            if cid not in out:
++                out.append(cid)
++    for step in steps:
++        for cid in step.get("cards", []):
++            if cid not in out:
++                out.append(cid)
++    return out
++
++
+ def _background_cards(prediction_en: str, background: Dict) -> List[str]:
+     out: List[str] = []
+     pairs = [("environment", e) for e in background.get("environment", [])]
+@@ -323,8 +374,9 @@ def _background_cards(prediction_en: str, background: Dict) -> List[str]:
+ 
+ 
+ def _background_rules(pred_en: str, pred_ko: str, material: str, bg: Dict):
+-    """배경 정보와 CNN 예측을 대조해 (필수 반영, 원인 후보(앞에 올 순서), 신뢰도 메모, 확인 사항)을 만든다."""
+-    must: List[Tuple[str, str]] = []
++    """배경 정보와 CNN 예측을 대조해 (필수 반영, 원인 후보(앞에 올 순서), 신뢰도 메모, 확인 사항)을 만든다.
++    필수 반영은 (필드, 지시문, [근거 카드]), 확인 사항은 {title, detail, cards} 형태다."""
++    must: List[Tuple[str, str, List[str]]] = []
+     causes: List[str] = []
+     notes: List[str] = []
+     steps: List[Dict] = []
+@@ -337,9 +389,11 @@ def _background_rules(pred_en: str, pred_ko: str, material: str, bg: Dict):
+ 
+     if background_info.is_empty(bg):
+         if pred_en == "Intergranular":
+-            must.append(("cause", "사용 환경·열 이력 정보가 없어 수소 취화·응력부식·템퍼 취화·크리프를 구분할 수 없다는 점을 밝힌다."))
++            must.append(("cause", "사용 환경·열 이력 정보가 없어 수소 취화·응력부식·템퍼 취화·크리프를 구분할 수 없다는 점을 밝힌다.",
++                         _cards("IGF-015", "IGF-003")))
+             steps.append({"title": "사용 환경·열 이력 확인",
+-                          "detail": "입계 파괴는 수소·부식 환경, 열처리(템퍼 취화·예민화), 고온 노출에 따라 원인이 달라집니다. 이 정보를 확인해 다시 분석하세요."})
++                          "detail": "입계 파괴는 수소·부식 환경, 입계 편석(템퍼 취화 등), 고온 크리프에 따라 원인이 달라집니다. 이 정보를 확인해 다시 분석하세요.",
++                          "cards": _cards("IGF-015", "IGF-011")})
+         return must, causes, notes, steps
+ 
+     hydrogen = "hydrogen" in env or "plated" in proc
+@@ -348,36 +402,50 @@ def _background_rules(pred_en: str, pred_ko: str, material: str, bg: Dict):
+     # ── 연성 ──
+     if pred_en == "Ductile":
+         if load == "cyclic":
+-            must.append(("cause", "반복 하중 조건이므로 이 딤플 영역은 피로 균열이 자란 뒤 남은 단면의 최종 파단부일 가능성을 우선 쓴다."))
++            must.append(("cause", "반복 하중 조건이므로 이 딤플 영역은 피로 균열이 자란 뒤 남은 단면의 최종 파단부일 가능성을 우선 쓴다.",
++                         _cards("LOC-003", "FAT-008")))
+             causes.append("선행 균열이 진행된 뒤 남은 단면이 과부하로 파단되었을 가능성")
+             steps.append({"title": "비치 마크·줄무늬 확인",
+-                          "detail": "반복 하중 부품입니다. 저배율로 비치 마크를 찾고, 시작부 쪽을 고배율로 촬영해 피로 줄무늬를 확인하세요."})
++                          "detail": "반복 하중 부품입니다. 저배율로 비치 마크를 찾고, 전파 영역을 고배율로 촬영해 피로 줄무늬를 확인하세요.",
++                          "cards": _cards("FAT-009", "IMG-001")})
+         if hydrogen:
+-            must.append(("cause", "수소 노출 조건에서도 딤플(연성) 파면이 보이므로 이 영역에서는 수소 취화의 영향이 제한적이었을 가능성을 쓴다. "
+-                                  "다만 수소 농도가 높은 표면·가장자리에는 취성 영역이 따로 있을 수 있다고 덧붙인다."))
+-            steps.append({"title": "가장자리(표면 근처) 촬영",
+-                          "detail": "수소는 표면에서 들어오므로 가장자리에 입계·준벽개 같은 취성 영역이 있는지 따로 촬영해 비교하세요."})
++            must.append(("cause", "수소 노출 조건이지만 딤플(연성) 파면이 보인다. 수소를 많이 충전한 시편도 빠른 파단 영역은 "
++                                  "딤플로 파괴된 사례가 있으므로, 파면 형태만으로 수소 관여 여부를 판단하지 않는다고 쓴다.",
++                         _cards("HYD-004")))
++            steps.append({"title": "다른 위치의 취성 영역 확인",
++                          "detail": "수소 취화가 있으면 딤플 대신 준벽개·벽개·입계 파면이 나타날 수 있습니다. 촬영 위치를 달리해 이런 영역이 함께 있는지 확인하세요.",
++                          "cards": _cards("CLV-011", "HYD-004")})
+         if temp == "high" and load in ("sustained", None, ""):
+-            must.append(("cause", "고온 조건이므로 딤플처럼 보이는 공극이 크리프 캐비티일 가능성을 함께 쓴다."))
++            must.append(("cause", "고온 조건이므로 딤플처럼 보이는 공극이 크리프 캐비티일 가능성을 함께 쓴다.",
++                         _cards("DUC-016", "DIF-005")))
+         if temp == "low":
+-            must.append(("cause", "저온에서도 연성 파면이 나타났다면 재료가 저온 인성을 유지했을 가능성(FCC 계열 등)을 쓴다."))
++            must.append(("cause", "저온에서 면심입방(FCC) 금속은 벽개로 바뀌기보다 딤플이 작고 얕아지는 경향이 있으므로, "
++                                  "저온에서도 딤플 파면이 나타난 점을 재질 구조와 연결해 쓴다.",
++                         _cards("CLV-008", "CLV-009")))
+         if load == "impact":
+-            must.append(("characteristics", "충격 하중의 딤플은 정적 인장보다 작고 불규칙하며 전단 영향이 클 수 있다는 점과 관찰을 비교한다."))
++            must.append(("characteristics", "충격 하중의 딤플은 정적 인장보다 작고 불규칙하며 전단 영향이 클 수 있다는 점과 관찰을 비교한다.",
++                         _cards("SCL-001")))
+         if corrosive and load != "cyclic":
+-            must.append(("cause", "부식 환경이므로 응력부식 균열이 진행된 뒤 남은 단면이 연성 파단되었을 가능성을 함께 쓴다."))
++            must.append(("cause", "부식 환경이므로 응력부식 균열이 진행된 뒤 남은 단면이 연성 파단되었을 가능성을 함께 쓴다.",
++                         _cards("DIF-005", "IGF-003")))
+ 
+     # ── 취성(벽개) ──
+     elif pred_en == "Cleavage":
+         if temp == "low" or load == "impact":
+             causes.append("충격성 하중 또는 저온 조건에서의 취성 파단 가능성")
+-            must.append(("cause", "저온·충격 조건이므로 연성-취성 천이(DBTT) 아래에서 파단되었을 가능성을 쓴다."))
++            must.append(("cause", "저온·충격 조건이므로 연성-취성 천이 온도 아래에서 파단되었을 가능성을 쓴다. "
++                                  "체심입방(BCC) 금속은 온도가 낮아지면 벽개로 바뀌는 경우가 많다고 덧붙인다.",
++                         _cards("CLV-010", "CLV-008")))
+         if hydrogen:
+             causes.append("재료 취화(열처리·환경)에 따른 저에너지 파단 가능성")
+-            must.append(("cause", "수소 노출 조건이므로 수소에 의해 딤플 파괴가 준벽개·벽개로 바뀌었을 가능성(수소 취화)을 쓴다."))
+-            steps.append({"title": "수소 함량·표면 취성층 확인",
+-                          "detail": "확산성 수소 함량을 측정하고, 표면에서 내부로 갈수록 파면이 연성으로 바뀌는지 촬영 위치를 달리해 확인하세요."})
++            must.append(("cause", "수소 노출 조건이므로 수소에 의해 딤플 파괴가 준벽개·벽개로 바뀌었을 가능성(수소 취화)을 쓴다.",
++                         _cards("CLV-011", "HYD-002")))
++            steps.append({"title": "수소 함량 확인",
++                          "detail": "확산성 수소 함량을 측정하고, 촬영 위치를 달리해 준벽개·벽개 영역과 딤플 영역의 분포를 비교하세요.",
++                          "cards": _cards("HYD-001", "CLV-011")})
+         if load == "cyclic":
+-            must.append(("cause", "반복 하중 조건이므로 피로 균열이 자란 뒤 최종 파단이 취성으로 일어났을 가능성도 쓴다."))
++            must.append(("cause", "반복 하중 조건이므로 피로 균열이 자란 뒤 최종 파단이 취성으로 일어났을 가능성도 쓴다.",
++                         _cards("LOC-003", "FAT-008")))
+         if temp == "room" and load in ("static", "sustained") and not hydrogen and not corrosive:
+             notes.append("상온·정하중·일반 환경에서 벽개로 분류되었습니다. 재질 취화나 오분류 가능성을 함께 확인하세요.")
+ 
+@@ -385,46 +453,62 @@ def _background_rules(pred_en: str, pred_ko: str, material: str, bg: Dict):
+     elif pred_en == "Fatigue":
+         if load in ("static", "impact", "sustained"):
+             must.append(("basis", f"입력된 하중 형태({background_info.LOADS[load].split(' (')[0]})는 반복 하중이 아니므로 피로 판정과 맞지 않는다. "
+-                                  "슬립 흔적·쌍정·조직 무늬처럼 피로 줄무늬로 보이는 평행 무늬일 가능성을 밝힌다."))
++                                  "슬립선·조직(펄라이트 층상) 무늬처럼 피로 줄무늬로 보이는 평행 무늬일 가능성을 밝힌다.",
++                         _cards("DIF-002")))
+             notes.append("반복 하중이 없는 조건에서 피로로 분류되었습니다. 줄무늬처럼 보이는 다른 무늬(슬립선·조직)일 수 있어 오분류 가능성이 있습니다.")
+             steps.append({"title": "평행 무늬의 정체 확인",
+-                          "detail": "무늬 간격이 균열 진행 방향으로 규칙적으로 변하는지, 결정립마다 방향이 바뀌는지(슬립선) 고배율로 확인하세요."})
++                          "detail": "피로 줄무늬는 균열 진행 방향으로 볼록하게 휘고 진행 방향에 수직으로 정렬합니다. 무늬가 이 특징을 따르는지 고배율로 확인하세요.",
++                          "cards": _cards("FAT-004", "DIF-002")})
+         if corrosive and load == "cyclic":
+             causes.append("진동 등 운전 중 반복 응력의 영향 가능성")
+-            must.append(("cause", "부식 환경과 반복 하중이 함께 있으므로 부식 피로 가능성(부식 피트에서 시작, 줄무늬가 부식으로 흐려짐)을 쓴다."))
++            must.append(("cause", "부식 환경과 반복 하중이 함께 있으므로 부식 피로 가능성(부식 피트에서 시작, 줄무늬가 부식으로 흐려짐)을 쓴다.",
++                         _cards("FAT-012", "STR-003")))
+         if temp == "high":
+-            must.append(("cause", "고온 조건이므로 산화·크리프가 피로 균열 성장에 관여했을 가능성을 쓴다."))
++            must.append(("cause", "고온 조건이므로 산화가 줄무늬를 가리거나, 피로 파면이 입계 파면으로 바뀌었을 가능성을 쓴다.",
++                         _cards("STR-003", "FAT-015")))
+         if "welded" in proc:
+             causes.append("응력 집중부(노치·결함)에서 시작된 피로 균열 가능성")
+-            must.append(("cause", "용접 이력이 있으므로 용접 결함·잔류 응력이 피로 균열 시작에 관여했을 가능성을 쓴다."))
++            must.append(("cause", "용접 이력이 있으므로 용접 결함·용접 균열이 피로 균열 시작에 관여했을 가능성을 쓴다.",
++                         _cards("FAT-012")))
+         if manner == "sudden":
+-            must.append(("cause", "전조 없이 파손된 것으로 입력되었지만, 피로는 균열이 오래 자란 뒤 마지막 파단만 순간적으로 일어날 수 있다고 쓴다."))
++            must.append(("cause", "전조 없이 파손된 것으로 입력되었지만, 피로는 균열이 단계적으로 자란 뒤 마지막 파단만 빠르게 일어날 수 있다고 쓴다.",
++                         _cards("FAT-001", "FAT-008")))
+ 
+     # ── 입계 ──
+     elif pred_en == "Intergranular":
+         if hydrogen:
+             causes.append("수소 또는 부식 환경에 의한 환경 보조 입계 균열 가능성")
+-            src = "도금·산세 공정" if "plated" in proc and "hydrogen" not in env else "수소 노출"
+-            must.append(("cause", f"{src} 이력이 있으므로 수소 취화에 의한 입계 균열 가능성을 가장 먼저 쓴다."))
++            plated_only = "plated" in proc and "hydrogen" not in env
++            src = "도금·산세 공정" if plated_only else "수소 노출"
++            must.append(("cause", f"{src} 이력이 있으므로 수소 취화에 의한 입계 균열 가능성을 가장 먼저 쓴다.",
++                         _cards("IGF-004", "IGF-003") if plated_only else _cards("IGF-003", "IGF-002")))
+             steps.append({"title": "수소 취화 확인",
+-                          "detail": "확산성 수소 함량 분석, 도금 후 베이킹 여부 확인, 입계면의 미세 딤플·머리카락 모양 선 유무를 고배율로 확인하세요."})
++                          "detail": "확산성 수소 함량을 분석하고, 도금·산세 이력이 있으면 수소 제거 베이킹을 충분히 했는지 확인하세요.",
++                          "cards": _cards("HYD-001", "IGF-004")})
+         if corrosive:
+             causes.append("수소 또는 부식 환경에 의한 환경 보조 입계 균열 가능성")
+-            must.append(("cause", "부식 환경이므로 응력부식균열(SCC) 가능성을 쓴다. 파면의 부식 생성물과 가지 모양 2차 균열이 단서라고 덧붙인다."))
+-            steps.append({"title": "부식 생성물 성분 분석",
+-                          "detail": "파면과 2차 균열 내부를 EDS로 분석해 염소·황 등 부식 원소가 검출되는지 확인하세요."})
++            must.append(("cause", "부식 환경이므로 응력부식균열(SCC) 가능성을 쓴다. 이 경우 진행 중에 파면이 부식되어 "
++                                  "원래 형태가 가려질 수 있다고 덧붙인다.",
++                         _cards("IGF-003", "DMG-001")))
++            steps.append({"title": "부식 원소 분석",
++                          "detail": "파면을 EDS로 분석해 염화물 같은 부식 원소가 검출되는지 확인하세요. 세척에 쓴 염산 때문에 염소가 검출될 수 있으니 세척 이력도 함께 확인하세요.",
++                          "cards": _cards("IGF-002", "DMG-006")})
+         if temp == "high":
+             causes.append("고온 노출에 따른 입계 손상 가능성")
+-            must.append(("cause", "고온 조건이므로 크리프 입계 손상(입계 공동·쐐기 균열) 가능성을 쓴다."))
++            must.append(("cause", "고온 조건이므로 크리프 입계 손상(삼중점 쐐기 균열·입계 캐비티) 가능성을 쓴다.",
++                         _cards("IGF-011")))
+         if "heat_treated" in proc and not hydrogen and not corrosive:
+             causes.append("결정립계 취화(편석·석출)에 따른 입계 분리 가능성")
+-            must.append(("cause", "열처리 이력이 있으므로 템퍼 취화·예민화처럼 입계 편석·석출에 의한 취화 가능성을 쓴다."))
++            must.append(("cause", "열처리 이력이 있으므로 템퍼 취화(입계 편석)나 예민화(입계 탄화물 석출) 같은 입계 취화 가능성을 쓴다.",
++                         _cards("IGF-005", "IGF-006")))
+         if not (hydrogen or corrosive or temp == "high" or proc):
+-            must.append(("cause", "입력된 조건만으로는 입계 취화 원인을 좁히기 어렵다는 점을 밝히고, 재료 내부 편석·석출 가능성을 쓴다."))
++            must.append(("cause", "입력된 조건만으로는 입계 취화 원인을 좁히기 어렵다는 점을 밝히고, 입계 편석·2상 피막 가능성을 쓴다.",
++                         _cards("IGF-015")))
+ 
+     # ── 공통: 파손 양상 ──
+     if manner == "gradual" and pred_en in ("Ductile", "Cleavage"):
+-        must.append(("cause", "파손 전에 전조가 있었다면 피로·응력부식 같은 점진적 균열이 먼저 진행됐을 가능성이 있다고 쓴다."))
++        must.append(("cause", "파손 전에 전조가 있었다면 피로·응력부식 같은 점진적 균열이 먼저 진행되고 이 영역은 최종 파단부였을 가능성이 있다고 쓴다.",
++                     _cards("LOC-003", "DIF-005")))
+ 
+     # 중복 제거 (순서 유지)
+     seen = set()
+@@ -432,5 +516,14 @@ def _background_rules(pred_en: str, pred_ko: str, material: str, bg: Dict):
+     return must, causes, notes, steps
+ 
+ 
+-def format_must_lines(must_lines: List[Tuple[str, str]]) -> str:
+-    return "\n".join(f"- ({field}) {text}" for field, text in must_lines)
+\ No newline at end of file
++def format_must_lines(must_lines: List[Tuple], available_ids: Optional[Iterable[str]] = None) -> str:
++    """필수 반영 문장 목록. 근거 카드가 있으면 '(근거 카드: …)'를 붙인다.
++    available_ids 를 주면 실제로 프롬프트에 들어간 카드만 적는다."""
++    avail = set(available_ids) if available_ids is not None else None
++    out = []
++    for item in must_lines:
++        field, text = item[0], item[1]
++        ids = [c for c in (item[2] if len(item) > 2 else []) if avail is None or c in avail]
++        suffix = f" (근거 카드: {', '.join(ids)})" if ids else ""
++        out.append(f"- ({field}) {text}{suffix}")
++    return "\n".join(out)
+diff --git a/fracture_surface/frontend/src/App.js b/fracture_surface/frontend/src/App.js
+index 57d3e13..c0b0b59 100644
+--- a/fracture_surface/frontend/src/App.js
++++ b/fracture_surface/frontend/src/App.js
+@@ -1675,6 +1675,12 @@ function ReportModal({ result, previewUrl, report, loading, error, onClose, save
+                       <p className="mt-2 text-xs text-slate-600 leading-5">
+                         {step.detail}
+                       </p>
++
++                      {Array.isArray(step.cards) && step.cards.length > 0 && (
++                        <p className="mt-1 text-[11px] text-slate-400">
++                          근거: {step.cards.join(", ")}
++                        </p>
++                      )}
+                     </div>
+                   ))}
+               </div>
+-- 
+2.43.0
+
